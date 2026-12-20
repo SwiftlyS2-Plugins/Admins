@@ -23,7 +23,7 @@ using SwiftlyS2.Shared.Plugins;
 
 namespace Admins;
 
-[PluginMetadata(Id = "Admins", Version = "1.0.3", Name = "Admins", Author = "Swiftly Development Team", Description = "Admins, groups, bans, gags and mutes, player commands and the admin menu.")]
+[PluginMetadata(Id = "Admins", Version = "1.1.0", Name = "Admins", Author = "Swiftly Development Team", Description = "Admins, groups, bans, gags and mutes, player commands and the admin menu.")]
 public sealed class AdminsPlugin(ISwiftlyCore core) : BasePlugin(core)
 {
     private ServiceProvider? _services;
@@ -31,10 +31,15 @@ public sealed class AdminsPlugin(ISwiftlyCore core) : BasePlugin(core)
     public override void Load(bool hotReload)
     {
         LegacyConfigImport.Run(Core);
+        LegacyConfigImport.SeedMaps(Core);
 
         Core.Configuration
             .InitializeJsonWithModel<Configuration>("config.jsonc", "Main", addMissingKeys: true)
             .Configure(builder => builder.AddJsonFile("config.jsonc", optional: false, reloadOnChange: true));
+
+        Core.Configuration
+            .InitializeJsonWithModel<ServerControlConfiguration>("maps.jsonc", "AdminsMaps")
+            .Configure(builder => builder.AddJsonFile("maps.jsonc", optional: false, reloadOnChange: true));
 
         var services = new ServiceCollection();
         services
@@ -66,11 +71,18 @@ public sealed class AdminsPlugin(ISwiftlyCore core) : BasePlugin(core)
                 c.Comms.Reasons.Clear();
                 c.Comms.DurationsInSeconds.Clear();
                 c.Kick.Reasons.Clear();
-                c.Server.Maps.Clear();
                 c.Status.Header.Clear();
                 c.Status.Footer.Clear();
             })
             .BindConfiguration("Main");
+
+        services
+            .AddOptionsWithValidateOnStart<ServerControlConfiguration>()
+            .BindConfiguration("AdminsMaps")
+            // Read, not bound (see MapEntry.From), on every load and reload. The list is replaced whole, so the defaults,
+            // written only to a new maps.jsonc or one without the Maps key, never add to the file's entries.
+            .PostConfigure<IConfiguration>((c, configuration) =>
+                c.Maps = [.. configuration.GetSection("AdminsMaps:Maps").GetChildren().Select(MapEntry.From)]);
 
         _services = services.BuildServiceProvider();
 

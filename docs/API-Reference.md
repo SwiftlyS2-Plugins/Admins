@@ -230,7 +230,7 @@ For a menu renderer that draws `!admin` from data instead of parsing its text, a
 | `AdminSessionIpRow(Ip, Sessions, LastSeen)` | An address they connected from, how many sessions came from it, and when the newest ended (now while open). Picking it prints the other accounts that used it |
 | `AdminSessionRow(Id, Ip, Server, ConnectedAt, Played, Online)` | One of their connections, newest first. `Server` is another server's hostname (empty when unknown), `null` for this one; while `Online`, `Played` runs to now |
 | `AdminKindRow(AdminPunishment)`, `AdminReasonRow(Reason)`, `AdminLengthRow(Length)`, `AdminScopeRow(Global)` | A punishment step's choices. A `null` reason is a kick's "no reason"; `TimeSpan.Zero` is permanent |
-| `AdminRestartRow(DelaySeconds)`, `AdminMapRow(Map)` | A restart delay, a map |
+| `AdminRestartRow(DelaySeconds)`, `AdminMapRow(Map) { Name }` | A restart delay, a map. `Map` is the map's Id, as `!map` takes it; `Name` is the name to show, its configured `Name` or else `Map` |
 | `AdminVoteOptionRow(Index)` | An answer on a ballot, indexing `IAdminVote.Options` |
 | `AdminActionRow(AdminAction)` | A control that is not one of the page's items: a filter, `Give`, `Retry`, `Confirm`, `PrintCommand`, a tool |
 

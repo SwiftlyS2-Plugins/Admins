@@ -167,13 +167,15 @@ public sealed class VotesService : IDisposable
             return;
         }
 
+        var names = maps.Select(_server.MapName).ToArray();
+
         Start(
             issuer,
             AdminVoteKind.Map,
             null,
             viewer => _messenger.Text(viewer, "vote.map_title"),
             maps.Length,
-            (_, index) => maps[index],
+            (_, index) => names[index],
             winner =>
             {
                 if (winner is { } index) _server.ChangeMap(issuer, maps[index]);

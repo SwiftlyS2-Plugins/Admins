@@ -92,7 +92,12 @@ public sealed record AdminScopeRow(bool Global);
 public sealed record AdminRestartRow(float DelaySeconds);
 
 /// <summary>A map to change to; also the Tag of the page that confirms it.</summary>
-public sealed record AdminMapRow(string Map);
+/// <param name="Map">The map's Id, as <c>!map</c> takes it.</param>
+public sealed record AdminMapRow(string Map)
+{
+    /// <summary>The name to show: the map's configured Name, or <see cref="Map"/> when it has none.</summary>
+    public string Name { get; init; } = Map;
+}
 
 /// <summary>A control on a page that is not one of its items: a filter, a button, a chat usage line.</summary>
 public sealed record AdminActionRow(AdminAction Action);

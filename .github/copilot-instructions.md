@@ -41,7 +41,7 @@ Admins.csproj                  the plugin; removes Admins.Contract/** from its o
 Admins.Contract/               the public contract, its own project, namespace Admins.Contract
 src/
   Entrypoint.cs                PluginMetadata (the only version), DI, shared interfaces
-  LegacyConfigImport.cs        seeds config.jsonc from the split plugins' configs, once
+  LegacyConfigImport.cs        seeds config.jsonc from the split plugins' configs, and maps.jsonc from Server.Maps, once
   Database/                    AdminsDatabase, MigrationRunner, Migrations/, Models/ (Dommel)
   Models/Configuration.cs      section "Main"; each service owns a *Configuration class
   Services/
@@ -119,7 +119,16 @@ docs/                          API docs
 - Services hold `IOptionsMonitor<Configuration>` and follow `OnChange`; sync timers restart when
   their interval changes. Migrations run only at load, so `UseDatabase` turned on at runtime needs
   a restart.
-- `LegacyConfigImport` runs only while `config.jsonc` does not exist, and never touches the old files.
+- `LegacyConfigImport.Run` runs only while `config.jsonc` does not exist, `SeedMaps` only while `maps.jsonc` does not
+  exist, and neither touches the files it reads.
+- The Change map list is `maps.jsonc`, section `AdminsMaps`, model `ServerControlConfiguration`
+  with its own `IOptionsMonitor`; the wiki's `Configuration` page holds its format and entry rules.
+  Its entries are `MapEntry`, read rather than bound (`MapEntry.From` says why) by a `PostConfigure`
+  in `Entrypoint.cs` that replaces the whole list on every load and reload, so the list needs no
+  entry in the clearing block. Callers read `ServerControlService.Maps`, which applies the entry
+  rules; `ChangeMap` takes an Id, and `MapName` gives the Name the menu, the `command.changing_map`
+  broadcast and the `!votemap` ballot show. `config.jsonc`'s former `Main.Server.Maps` is read only
+  by `SeedMaps`.
 
 ## Database
 

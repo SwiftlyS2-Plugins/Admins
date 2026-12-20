@@ -55,6 +55,20 @@ internal static class LegacyConfigImport
         core.Logger.LogInformation("Imported settings from the Admins.Core, Admins.Bans and Admins.Comms configs into {Path}.", target);
     }
 
+    /// <summary>Seeds <c>maps.jsonc</c> from the Change map list <c>config.jsonc</c> held before it.</summary>
+    public static void SeedMaps(ISwiftlyCore core)
+    {
+        var target = core.Configuration.GetConfigPath("maps.jsonc");
+        if (File.Exists(target)) return;
+
+        if (ReadMain(core.Configuration.GetConfigPath("config.jsonc"))?["Server"] is not JsonObject server
+            || server["Maps"] is not JsonArray { Count: > 0 } maps) return;
+
+        var file = new JsonObject { ["AdminsMaps"] = new JsonObject { ["Maps"] = maps.DeepClone() } };
+        File.WriteAllText(target, file.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        core.Logger.LogInformation("Imported the Change map list (Main.Server.Maps) from config.jsonc into {Path}.", target);
+    }
+
     private static JsonObject? ReadMain(string path)
     {
         try
