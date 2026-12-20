@@ -248,6 +248,12 @@ public sealed partial class AccessService
 
         if (!RequireDatabase(issuer)) return;
 
+        RemoveAdminHere(issuer, steamId);
+    }
+
+    // Takes this server off the admin, and deletes them once no server is left: sw_admins remove and the admin manager.
+    private void RemoveAdminHere(Issuer issuer, ulong steamId, Action? done = null)
+    {
         var guid = _server.Guid;
         var id = (long)steamId;
 
@@ -274,7 +280,7 @@ public sealed partial class AccessService
             }
 
             await ReloadAsync().ConfigureAwait(false);
-        });
+        }, done);
     }
 
     private void ListAdmins(Issuer issuer)
@@ -325,6 +331,14 @@ public sealed partial class AccessService
 
         if (!TryParseImmunity(issuer, args[2], out var immunity)) return;
 
+        // A player can't make a group outrank themselves, or change one that already does; the console and RCON can.
+        var ceiling = CeilingOf(issuer);
+        if (immunity > ceiling)
+        {
+            _messenger.Reply(issuer, "command.groups.immunity_above_yours", immunity, ceiling);
+            return;
+        }
+
         var permissions = SplitList(args, 3);
         var servers = SplitList(args, 4);
 
@@ -337,6 +351,12 @@ public sealed partial class AccessService
             if (!await ToGuidsAsync(issuer, db, servers).ConfigureAwait(false)) return;
 
             var existing = await FindGroupAsync(db, groupName).ConfigureAwait(false);
+
+            if (existing is not null && existing.Immunity > ceiling)
+            {
+                _messenger.ReplyLater(issuer, "command.groups.above_yours", existing.Name);
+                return;
+            }
 
             if (existing is null)
             {
@@ -381,7 +401,13 @@ public sealed partial class AccessService
 
         if (!RequireDatabase(issuer)) return;
 
-        var groupName = args[1].Trim();
+        RemoveGroupHere(issuer, args[1].Trim(), CeilingOf(issuer));
+    }
+
+    // Takes this server off the group, and deletes it once no server is left: sw_groups remove and the admin manager.
+    // Refuses a stored group above the ceiling, the issuer's immunity (CeilingOf).
+    private void RemoveGroupHere(Issuer issuer, string groupName, int ceiling, Action? done = null)
+    {
         var guid = _server.Guid;
 
         InBackground(issuer, async db =>
@@ -390,6 +416,12 @@ public sealed partial class AccessService
             if (existing is null)
             {
                 _messenger.ReplyLater(issuer, "command.groups.not_found", groupName);
+                return;
+            }
+
+            if (existing.Immunity > ceiling)
+            {
+                _messenger.ReplyLater(issuer, "command.groups.above_yours", existing.Name);
                 return;
             }
 
@@ -407,7 +439,7 @@ public sealed partial class AccessService
             }
 
             await ReloadAsync().ConfigureAwait(false);
-        });
+        }, done);
     }
 
     private void ListGroups(Issuer issuer)
@@ -440,6 +472,137 @@ public sealed partial class AccessService
                 group.Servers.Count);
         }
     }
+
+    #region Admin manager
+
+    // The menu's writes. Each checks the issuer's immunity again when it runs, not only when the menu was built: a group
+    // or an admin can change while the page is open. Groups are checked against the stored row.
+
+    /// <summary>The highest immunity an issuer may manage: a player's own; the console has no limit.</summary>
+    public int CeilingOf(Issuer issuer) => issuer.IsConsole ? int.MaxValue : GetImmunity(issuer.SteamId);
+
+    /// <summary>
+    /// Puts a player in a group on this server, or takes them out. The first group makes them an admin here as
+    /// <c>sw_admins give</c> would, with immunity 0; an admin on other servers keeps the rest of their entry. Taking out
+    /// the last group keeps the entry.
+    /// </summary>
+    public void MenuSetAdminGroup(Issuer issuer, ulong steamId, string name, string groupName, bool on, Action done)
+    {
+        if (!RequireDatabase(issuer)) return;
+
+        if (!CanTarget(issuer.Player, steamId))
+        {
+            _messenger.Reply(issuer, "command.target_has_immunity", name, GetImmunity(steamId));
+            return;
+        }
+
+        var ceiling = CeilingOf(issuer);
+        var guid = _server.Guid;
+        var id = (long)steamId;
+
+        InBackground(issuer, async db =>
+        {
+            if (await FindGroupAsync(db, groupName).ConfigureAwait(false) is not { } group)
+            {
+                _messenger.ReplyLater(issuer, "command.groups.not_found", groupName);
+                return;
+            }
+
+            if (group.Immunity > ceiling)
+            {
+                _messenger.ReplyLater(issuer, "command.groups.above_yours", group.Name);
+                return;
+            }
+
+            var admin = await db.FirstOrDefaultAsync<Admin>(a => a.SteamId64 == id).ConfigureAwait(false);
+            if (admin is null)
+            {
+                if (!on) return;
+
+                // admins.Username is utf8mb3 on MySQL, which can't store 4-byte characters such as emoji.
+                var username = string.IsNullOrWhiteSpace(name) || name.Any(char.IsSurrogate) ? steamId.ToString() : name.Trim();
+                if (await db.FirstOrDefaultAsync<Admin>(a => a.Username == username).ConfigureAwait(false) is not null) username = steamId.ToString();
+
+                await db.InsertAsync(new Admin
+                {
+                    SteamId64 = id,
+                    Username = username,
+                    Immunity = 0,
+                    Permissions = [],
+                    Groups = [group.Name],
+                    Servers = [guid],
+                }).ConfigureAwait(false);
+            }
+            else
+            {
+                admin.Groups.RemoveAll(g => string.Equals(g?.Trim(), group.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (on)
+                {
+                    admin.Groups.Add(group.Name);
+                    admin.Servers = MergeServers(admin.Servers, [guid]);
+                }
+
+                await db.UpdateAsync(admin).ConfigureAwait(false);
+            }
+
+            await ReloadAsync().ConfigureAwait(false);
+            _messenger.ReplyLater(issuer, on ? "menu.manager.group_given" : "menu.manager.group_taken", name, group.Name);
+        }, done);
+    }
+
+    /// <summary>Takes an admin off this server, as <c>sw_admins remove</c> does.</summary>
+    public void MenuRemoveAdmin(Issuer issuer, ulong steamId, string name, Action done)
+    {
+        if (!RequireDatabase(issuer)) return;
+
+        if (!CanTarget(issuer.Player, steamId))
+        {
+            _messenger.Reply(issuer, "command.target_has_immunity", name, GetImmunity(steamId));
+            return;
+        }
+
+        RemoveAdminHere(issuer, steamId, done);
+    }
+
+    /// <summary>Writes the permission picker's picks to a group, replacing its permissions.</summary>
+    public void MenuSaveGroup(Issuer issuer, string groupName, List<string> permissions)
+    {
+        if (!RequireDatabase(issuer)) return;
+
+        var ceiling = CeilingOf(issuer);
+
+        InBackground(issuer, async db =>
+        {
+            if (await FindGroupAsync(db, groupName).ConfigureAwait(false) is not { } existing)
+            {
+                _messenger.ReplyLater(issuer, "command.groups.not_found", groupName);
+                return;
+            }
+
+            if (existing.Immunity > ceiling)
+            {
+                _messenger.ReplyLater(issuer, "command.groups.above_yours", existing.Name);
+                return;
+            }
+
+            existing.Permissions = permissions;
+            await db.UpdateAsync(existing).ConfigureAwait(false);
+            await ReloadAsync().ConfigureAwait(false);
+
+            _messenger.ReplyLater(issuer, "command.groups.edit.success", existing.Name);
+        });
+    }
+
+    /// <summary>Takes a group off this server, as <c>sw_groups remove</c> does.</summary>
+    public void MenuRemoveGroup(Issuer issuer, string groupName, Action done)
+    {
+        if (RequireDatabase(issuer)) RemoveGroupHere(issuer, groupName, CeilingOf(issuer), done);
+    }
+
+    /// <summary>The groups that apply on this server.</summary>
+    public IReadOnlyList<Contract.IGroup> GetGroupsHere() => [.. _snapshot.Groups.Where(g => AppliesHere(g.Servers))];
+
+    #endregion
 
     #region IAdminsManager / IGroupsManager writes
 
@@ -548,7 +711,7 @@ public sealed partial class AccessService
         return groups.FirstOrDefault(g => string.Equals(g.Name.Trim(), trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
-    private void InBackground(Issuer issuer, Func<IDbConnection, Task> work) =>
+    private void InBackground(Issuer issuer, Func<IDbConnection, Task> work, Action? done = null) =>
         _ = Task.Run(async () =>
         {
             try
@@ -560,6 +723,10 @@ public sealed partial class AccessService
             {
                 _logger.LogError(ex, "Admin/group command failed.");
                 _messenger.ReplyLater(issuer, "command.database_error");
+            }
+            finally
+            {
+                if (done is not null) _core.Scheduler.NextTick(done);
             }
         });
 

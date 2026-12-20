@@ -292,7 +292,8 @@ can draw who called it and the tally.
 
 `AdminMenuService` is split by area: `Pages` (row types, page state, helpers, permission checks),
 `Players`, `Flow` (giving a punishment), `Records` (ban and comms lists, single records), `Sessions`
-(a player's sessions page) and `Tools` (My tools, Server). It uses `Core.Menu`, never the legacy `MenusAPI`.
+(a player's sessions page), `Tools` (My tools, Server) and `Manager` (the Admin manager). It uses
+`Core.Menu`, never the legacy `MenusAPI`.
 
 | Rule | Why |
 |------|-----|
@@ -322,6 +323,20 @@ can draw who called it and the tally.
 - Root links are static: fixed labels, an `AdminMenuIds` id each, and no `TextProvider`,
   `VisibleWhen` or `EnabledWhen`. CustomHUD's sidebar mirrors only static submenu rows, so a root
   entry with any of them drops out of it — which is why the root's live counts were removed.
+- The Admin manager writes through `AccessService`'s `Menu*` methods; removing an admin or a group
+  runs the same code as `sw_admins remove` / `sw_groups remove` (`RemoveAdminHere`,
+  `RemoveGroupHere`), and every write reloads as the commands do. Each re-checks the immunity
+  ceiling when pressed, since the page may be older than the data: `CanTarget` for the admin, and the
+  stored group's immunity against `CeilingOf` (the viewer's `GetImmunity`; the console has none).
+  `sw_groups give` / `edit` refuse an immunity above `CeilingOf` too, and `give` / `edit` /
+  `remove` a stored group above it, so an in-game player can't type their way past it.
+- Its toggles carry their state in the `Tag` (`AdminGroupRow.On`, `AdminPermissionRow.On`) and
+  replace it when it changes: a player's groups are rebuilt once the write has reloaded, and a picker
+  row swaps its own `Tag`. The picker is built anew each time it opens, which is what drops unsaved
+  picks.
+- The picker offers `CheckedPermissions()`: every `[Command]` permission in the assembly, plus a
+  fixed list of those checked outside one (`admins.chat`, `admins.notify`, …). A permission checked
+  without a `[Command]` goes in that list.
 
 ## Shared contract
 

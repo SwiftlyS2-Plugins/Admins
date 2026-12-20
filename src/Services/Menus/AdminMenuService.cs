@@ -198,6 +198,7 @@ public sealed partial class AdminMenuService : IAdminMenuAPI, IDisposable
         if (_database.Enabled && CommsListAvailable(viewer)) builder.Add(Cached(T(viewer, "menu.root.comms"), () => CommsPage(viewer), AdminMenuIds.Comms));
         if (ToolsAvailable(viewer)) builder.Add(Cached(T(viewer, "menu.root.tools"), () => ToolsPage(viewer), AdminMenuIds.Tools));
         if (ServerAvailable(viewer)) builder.Add(Cached(T(viewer, "menu.root.server"), () => ServerPage(viewer), AdminMenuIds.Server));
+        if (ManagerAvailable(viewer)) builder.Add(Cached(T(viewer, "menu.root.manager"), () => ManagerPage(viewer), AdminMenuIds.Manager));
 
         List<Registration> registrations;
         lock (_registryLock)
