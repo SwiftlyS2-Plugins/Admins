@@ -41,7 +41,7 @@ Admins.csproj                  the plugin; removes Admins.Contract/** from its o
 Admins.Contract/               the public contract, its own project, namespace Admins.Contract
 src/
   Entrypoint.cs                PluginMetadata (the only version), DI, shared interfaces
-  LegacyConfigImport.cs        seeds config.jsonc from the split plugins' configs, once
+  LegacyConfigImport.cs        seeds config.jsonc from the split plugins' configs, and maps.jsonc from Server.Maps, once
   Database/                    AdminsDatabase, MigrationRunner, Migrations/, Models/ (Dommel)
   Models/Configuration.cs      section "Main"; each service owns a *Configuration class
   Services/
@@ -119,7 +119,16 @@ docs/                          API docs
 - Services hold `IOptionsMonitor<Configuration>` and follow `OnChange`; sync timers restart when
   their interval changes. Migrations run only at load, so `UseDatabase` turned on at runtime needs
   a restart.
-- `LegacyConfigImport` runs only while `config.jsonc` does not exist, and never touches the old files.
+- `LegacyConfigImport.Run` runs only while `config.jsonc` does not exist, `SeedMaps` only while `maps.jsonc` does not
+  exist, and neither touches the files it reads.
+- The Change map list is `maps.jsonc`, section `AdminsMaps`, model `ServerControlConfiguration`
+  with its own `IOptionsMonitor`; the wiki's `Configuration` page holds its format and entry rules.
+  Its entries are `MapEntry`, read rather than bound (`MapEntry.From` says why) by a `PostConfigure`
+  in `Entrypoint.cs` that replaces the whole list on every load and reload, so the list needs no
+  entry in the clearing block. Callers read `ServerControlService.Maps`, which applies the entry
+  rules; `ChangeMap` takes an Id, and `MapName` gives the Name the menu, the `command.changing_map`
+  broadcast and the `!votemap` ballot show. `config.jsonc`'s former `Main.Server.Maps` is read only
+  by `SeedMaps`.
 
 ## Database
 
@@ -283,7 +292,8 @@ can draw who called it and the tally.
 
 `AdminMenuService` is split by area: `Pages` (row types, page state, helpers, permission checks),
 `Players`, `Flow` (giving a punishment), `Records` (ban and comms lists, single records), `Sessions`
-(a player's sessions page) and `Tools` (My tools, Server). It uses `Core.Menu`, never the legacy `MenusAPI`.
+(a player's sessions page), `Tools` (My tools, Server) and `Manager` (the Admin manager). It uses
+`Core.Menu`, never the legacy `MenusAPI`.
 
 | Rule | Why |
 |------|-----|
@@ -313,6 +323,20 @@ can draw who called it and the tally.
 - Root links are static: fixed labels, an `AdminMenuIds` id each, and no `TextProvider`,
   `VisibleWhen` or `EnabledWhen`. CustomHUD's sidebar mirrors only static submenu rows, so a root
   entry with any of them drops out of it — which is why the root's live counts were removed.
+- The Admin manager writes through `AccessService`'s `Menu*` methods; removing an admin or a group
+  runs the same code as `sw_admins remove` / `sw_groups remove` (`RemoveAdminHere`,
+  `RemoveGroupHere`), and every write reloads as the commands do. Each re-checks the immunity
+  ceiling when pressed, since the page may be older than the data: `CanTarget` for the admin, and the
+  stored group's immunity against `CeilingOf` (the viewer's `GetImmunity`; the console has none).
+  `sw_groups give` / `edit` refuse an immunity above `CeilingOf` too, and `give` / `edit` /
+  `remove` a stored group above it, so an in-game player can't type their way past it.
+- Its toggles carry their state in the `Tag` (`AdminGroupRow.On`, `AdminPermissionRow.On`) and
+  replace it when it changes: a player's groups are rebuilt once the write has reloaded, and a picker
+  row swaps its own `Tag`. The picker is built anew each time it opens, which is what drops unsaved
+  picks.
+- The picker offers `CheckedPermissions()`: every `[Command]` permission in the assembly, plus a
+  fixed list of those checked outside one (`admins.chat`, `admins.notify`, …). A permission checked
+  without a `[Command]` goes in that list.
 
 ## Shared contract
 

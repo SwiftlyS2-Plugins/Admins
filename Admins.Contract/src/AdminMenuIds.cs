@@ -44,6 +44,30 @@ public static class AdminMenuIds
     public const string ServerMap = "admins.server.map";
     public const string ServerMapConfirm = "admins.server.map_confirm";
 
+    /// <summary>The Admin manager: links to <see cref="ManagerAdmins"/> and <see cref="ManagerGroups"/>, by those ids.</summary>
+    public const string Manager = "admins.manager";
+
+    /// <summary>The players on the server, to give groups to.</summary>
+    public const string ManagerAdmins = "admins.manager.admins";
+
+    /// <summary>A player's groups, each an <see cref="AdminGroupRow"/> toggle; its Tag is the <see cref="AdminPlayerRow"/>.</summary>
+    public const string ManagerPlayer = "admins.manager.admins.player";
+
+    /// <summary>Confirms removing a player as an admin; its Tag is the <see cref="AdminPlayerRow"/>.</summary>
+    public const string ManagerPlayerRemove = "admins.manager.admins.player.remove";
+
+    /// <summary>The groups the viewer may manage, each an <see cref="AdminGroupRow"/> link.</summary>
+    public const string ManagerGroups = "admins.manager.groups";
+
+    /// <summary>A group's settings; its Tag is the <see cref="AdminGroupRow"/>. Links to <see cref="ManagerPermissions"/> by that id.</summary>
+    public const string ManagerGroup = "admins.manager.groups.group";
+
+    /// <summary>Confirms deleting a group; its Tag is the <see cref="AdminGroupRow"/>.</summary>
+    public const string ManagerGroupDelete = "admins.manager.groups.group.delete";
+
+    /// <summary>A group's permissions, each an <see cref="AdminPermissionRow"/> toggle; its Tag is the <see cref="AdminGroupRow"/>.</summary>
+    public const string ManagerPermissions = "admins.manager.groups.group.permissions";
+
     /// <summary>The ballot every player gets during a vote; its Tag is the <see cref="IAdminVote"/>.</summary>
     public const string Vote = "admins.vote";
 }

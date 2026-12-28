@@ -4,7 +4,8 @@ namespace Admins.Contract;
 
 // What a row of the !admin menu stands for, set as the component's Tag, and what a page is about, set as the menu's
 // Tag, so a menu skin can draw them from data instead of parsing their text. A row's Tag is fixed when the page is
-// built; what changes while a page is open (frozen, muted, the picks so far) is read through the API when drawn.
+// built; what changes while a page is open (frozen, muted, the picks so far) is read through the API when drawn. The
+// Admin manager's toggles are the exception: an AdminGroupRow or AdminPermissionRow is replaced when it changes.
 
 /// <summary>
 /// A player on the server: a row of the player lists, and the Tag of every page about them. <see cref="PlayerId"/>
@@ -92,10 +93,24 @@ public sealed record AdminScopeRow(bool Global);
 public sealed record AdminRestartRow(float DelaySeconds);
 
 /// <summary>A map to change to; also the Tag of the page that confirms it.</summary>
-public sealed record AdminMapRow(string Map);
+/// <param name="Map">The map's Id, as <c>!map</c> takes it.</param>
+public sealed record AdminMapRow(string Map)
+{
+    /// <summary>The name to show: the map's configured Name, or <see cref="Map"/> when it has none.</summary>
+    public string Name { get; init; } = Map;
+}
 
 /// <summary>A control on a page that is not one of its items: a filter, a button, a chat usage line.</summary>
 public sealed record AdminActionRow(AdminAction Action);
+
+/// <summary>
+/// A group: a toggle on a player's groups page, <see cref="On"/> while they are in it on this server; with
+/// <see cref="On"/> false, a row of the Groups page and the Tag of the group's own pages.
+/// </summary>
+public sealed record AdminGroupRow(string Name, int Immunity, bool On);
+
+/// <summary>A permission on a group's permission picker, <see cref="On"/> while picked, unsaved picks included.</summary>
+public sealed record AdminPermissionRow(string Permission, bool On);
 
 /// <summary>A page of a punishment being put together: the step it shows, and the punishment as it stands. Its Tag.</summary>
 public sealed record AdminFlowPage(AdminFlowStep Step, IAdminDraft Draft);
@@ -264,4 +279,22 @@ public enum AdminAction
     /// command filled in with every pick, in place of <see cref="Confirm"/>.
     /// </summary>
     PrintCommand,
+
+    /// <summary>A player's groups page: opens the page that removes them as an admin on this server; on that page, removes them.</summary>
+    RemoveAdmin,
+
+    /// <summary>Groups page: prints the command that creates a group, its name and immunity left to type.</summary>
+    CreateGroup,
+
+    /// <summary>A group's page: prints the command that sets its immunity, left to type, with its permissions filled in.</summary>
+    Immunity,
+
+    /// <summary>The permission picker: prints the command that saves the picks so far plus a permission left to type.</summary>
+    AddPermission,
+
+    /// <summary>The permission picker: saves the picks to the group.</summary>
+    Save,
+
+    /// <summary>A group's page: opens the page that deletes it on this server; on that page, deletes it.</summary>
+    DeleteGroup,
 }
