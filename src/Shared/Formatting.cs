@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Net;
+using Admins.Models;
 using SwiftlyS2.Shared.Players;
 using SwiftlyS2.Shared.SteamAPI;
 using TimeSpanParserUtil;
@@ -82,15 +84,21 @@ public static class Durations
     private static readonly TimeSpan Longest = TimeSpan.FromDays(365 * 1000);
 
     /// <summary>
-    /// Parses relative time such as <c>30m</c>, <c>12h</c>, <c>7d</c>, up to 1000 years. <c>0</c> is permanent (zero).
+    /// Parses relative time such as <c>30m</c>, <c>12h</c>, <c>7d</c>, up to 1000 years. A bare number counts in <paramref name="unit"/>. <c>0</c> is permanent (zero).
     /// </summary>
-    public static bool TryParse(string? value, out TimeSpan duration)
+    public static bool TryParse(string? value, TimeUnit unit, out TimeSpan duration)
     {
         duration = TimeSpan.Zero;
         if (string.IsNullOrWhiteSpace(value)) return false;
 
         var text = value.Trim();
-        if (text == "0") return true;
+        if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+        {
+            var size = unit switch { TimeUnit.Minutes => 60, TimeUnit.Hours => 3600, TimeUnit.Days => 86400, TimeUnit.Weeks => 604800, _ => 1 };
+            if (number > Longest.TotalSeconds / size) return false;
+            duration = TimeSpan.FromSeconds(number * size);
+            return true;
+        }
 
         if (!TimeSpanParser.TryParse(text, out var parsed) || parsed <= TimeSpan.Zero || parsed > Longest) return false;
 

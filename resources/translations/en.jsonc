@@ -12,7 +12,7 @@
     "command.multiple_records": "More than one punished player matches '[green]{0}[default]': {1}. Use their SteamID or IP address.",
     "command.target_no_steamid": "'[green]{0}[default]' has no SteamID: a bot, or a player still connecting.",
     "command.no_valid_targets": "No valid targets found.",
-    "command.invalid_time_format": "The time format '[green]{0}[default]' is invalid. Use relative time (ex. 7d, 12h, 30m, 15s) or 0 for permanent.",
+    "command.invalid_time_format": "The time format '[green]{0}[default]' is invalid. Use relative time (ex. 7d, 12h, 30m, 15s), a plain number, or 0 for permanent.",
     "command.invalid_steamid": "Invalid SteamID64 format: [green]{0}[default]",
     "command.invalid_ip": "Invalid IP address: [green]{0}[default]",
     "command.invalid_value_range": "The value '[green]{0}[default]' is invalid for argument '[green]{1}[default]' ([green]{2}-{3}[default]).",

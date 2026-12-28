@@ -156,7 +156,7 @@ docs/                          API docs
   its floor.
 - Times are Unix milliseconds (`AdminsDatabase.NowMs`); `ExpiresAt = 0` is permanent. Nothing
   deletes a ban or sanction: lifting marks it `Lifted` and sets `ExpiresAt` to now. A typed length
-  stops at 1000 years (`Durations.TryParse`), and `Messenger.Timestamp` clamps what a web panel wrote
+  stops at 1000 years (`Durations.TryParse`, where a bare number counts in `DefaultTimeUnit`, seconds by default), and `Messenger.Timestamp` clamps what a web panel wrote
   to the years a date can hold: kicks and gags format the expiry before they act.
 - In force is decided by `ExpiresAt` alone, in every query and in `Status`. The `Status` column maps
   to `StoredStatus` (the one property named apart from its column; Dommel's type map reads it back by

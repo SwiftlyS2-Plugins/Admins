@@ -50,7 +50,7 @@ public sealed partial class BansService
             return;
         }
 
-        if (!Durations.TryParse(args[1], out var duration))
+        if (!Durations.TryParse(args[1], _options.CurrentValue.DefaultTimeUnit, out var duration))
         {
             _messenger.Reply(issuer, "command.invalid_time_format", args[1]);
             return;

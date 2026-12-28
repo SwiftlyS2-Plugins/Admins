@@ -29,6 +29,7 @@ public sealed partial class BansService : IBansManager, IDisposable
     private readonly MenuShortcuts _shortcuts;
     private readonly IDisposable? _configSubscription;
     private volatile BansConfiguration _config;
+    private readonly IOptionsMonitor<Configuration> _options;
     private volatile IReadOnlySet<ulong> _ipBanExcluded = new HashSet<ulong>();
     private CancellationTokenSource? _syncTimer;
     private int _checking;
@@ -53,6 +54,7 @@ public sealed partial class BansService : IBansManager, IDisposable
         _messenger = messenger;
         _targets = targets;
         _shortcuts = shortcuts;
+        _options = config;
         _config = config.CurrentValue.Bans;
 
         _configSubscription = config.OnChange(c =>

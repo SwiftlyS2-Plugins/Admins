@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using Admins.Contract;
 using Admins.Services.Access;
 using Admins.Services.Bans;
@@ -10,6 +11,8 @@ using Admins.Services.ServerControl;
 using Admins.Services.Sessions;
 
 namespace Admins.Models;
+
+public enum TimeUnit { Seconds, Minutes, Hours, Days, Weeks }
 
 public sealed class Configuration
 {
@@ -24,6 +27,10 @@ public sealed class Configuration
 
     [Description("How immunity is compared when an admin targets another admin. 0 = ignore immunity, 1 = an admin can target admins with lower or equal immunity, 2 = an admin can only target admins with strictly lower immunity, 3 = like 2, but two admins without immunity can target each other. Players without an admin record can always be targeted.")]
     public ImmunityMode ImmunityMode { get; set; } = ImmunityMode.ProtectFromLowerAccess;
+
+    [Description("What a time typed as a bare number counts in commands such as ban and gag: Seconds, Minutes, Hours, Days or Weeks. Times with a suffix (30m, 7d) always work, and 0 is always permanent.")]
+    [JsonConverter(typeof(JsonStringEnumConverter<TimeUnit>))]
+    public TimeUnit DefaultTimeUnit { get; set; } = TimeUnit.Seconds;
 
     public AccessConfiguration Admins { get; set; } = new();
 

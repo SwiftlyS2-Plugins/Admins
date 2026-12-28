@@ -53,6 +53,7 @@ public sealed partial class CommsService : ICommsManager, IDisposable
     private readonly IDisposable? _configSubscription;
     private readonly CancellationTokenSource _voiceTimer;
     private volatile CommsConfiguration _config;
+    private readonly IOptionsMonitor<Configuration> _options;
     private CancellationTokenSource? _syncTimer;
     private int _syncing;
     private long _upkeepDueAt;
@@ -84,6 +85,7 @@ public sealed partial class CommsService : ICommsManager, IDisposable
         _targets = targets;
         _shortcuts = shortcuts;
         _presence = presence;
+        _options = config;
         _config = config.CurrentValue.Comms;
 
         _configSubscription = config.OnChange(c =>
