@@ -1,4 +1,5 @@
 using Admins.Contract;
+using Admins.Services.ServerControl;
 using Admins.Shared;
 using SwiftlyS2.Shared.Menu;
 using SwiftlyS2.Shared.Players;
@@ -127,9 +128,9 @@ public sealed partial class AdminMenuService
         var (builder, page) = NewPage(AdminMenuIds.ServerMap, T(viewer, "menu.server.map_title"));
         builder.AddHeader(Line(_ => T(viewer, "menu.server.pending"), _ => _server.MapChangePending, WarnStyle));
 
-        foreach (var map in _config.CurrentValue.Server.Maps.Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var map in _server.Maps)
         {
-            builder.Add(new Link(map, _ => MapConfirm(viewer, map)) { Tag = new AdminMapRow(map) });
+            builder.Add(new Link(map.Name, _ => MapConfirm(viewer, map)) { Tag = new AdminMapRow(map.Id) { Name = map.Name } });
         }
 
         builder.Add(new Row(T(viewer, "menu.server.other_map"), session => PrintUsage(session, ["!map <map_name|ws:workshop_id>"]))
@@ -139,14 +140,14 @@ public sealed partial class AdminMenuService
         return Build(builder, page);
     }
 
-    private IMenu MapConfirm(IPlayer viewer, string map)
+    private IMenu MapConfirm(IPlayer viewer, MapEntry map)
     {
         var (builder, page) = NewPage(AdminMenuIds.ServerMapConfirm, T(viewer, "menu.server.map_confirm_title"));
         builder.AddHeader(Line(_ => T(viewer, "menu.server.pending"), _ => _server.MapChangePending, WarnStyle));
 
-        builder.Add(new Row(T(viewer, "menu.server.map_confirm", map), session =>
+        builder.Add(new Row(T(viewer, "menu.server.map_confirm", map.Name), session =>
         {
-            if (_server.ChangeMap(Issuer.From(viewer), map)) CloseMenu(session);
+            if (_server.ChangeMap(Issuer.From(viewer), map.Id)) CloseMenu(session);
         })
         {
             Style = DangerStyle,
@@ -155,7 +156,7 @@ public sealed partial class AdminMenuService
         });
 
         var menu = Build(builder, page);
-        menu.Tag = new AdminMapRow(map);
+        menu.Tag = new AdminMapRow(map.Id) { Name = map.Name };
         return menu;
     }
 }

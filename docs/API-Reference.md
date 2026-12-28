@@ -203,7 +203,7 @@ Entries follow the built-in ones, in registration order; registering an `id` aga
 
 ## Menu skins
 
-For a menu renderer that draws `!admin` from data instead of parsing its text, as CustomHUD does. Every page has a stable id in `AdminMenuIds`; every row carries what it stands for as its component's `Tag`, and every page what it is about as the menu's `Tag`. A row's `Tag` is fixed when the page is built; what changes while a page is open (frozen, muted, the picks so far, the vote's tally) is read through the API when drawn. Admins' own rows stay plain text for every other renderer.
+For a menu renderer that draws `!admin` from data instead of parsing its text, as CustomHUD does. Every page has a stable id in `AdminMenuIds`; every row carries what it stands for as its component's `Tag`, and every page what it is about as the menu's `Tag`. A row's `Tag` is fixed when the page is built; what changes while a page is open (frozen, muted, the picks so far, the vote's tally) is read through the API when drawn. The Admin manager's toggles are the exception: an `AdminGroupRow` or `AdminPermissionRow` is replaced when it changes. Admins' own rows stay plain text for every other renderer.
 
 | Page | Id | Menu `Tag` |
 |------|----|------------|
@@ -215,8 +215,13 @@ For a menu renderer that draws `!admin` from data instead of parsing its text, a
 | A record | `admins.bans.record`, `admins.comms.record` | `AdminRecordRow` |
 | A punishment's steps | `admins.bans.give.<step>`, `admins.comms.give.<step>`, `admins.kick.<step>`, the step from `AdminFlowSteps` | `AdminFlowPage` |
 | My tools, Server and its pages | `admins.tools`, `admins.server`, `admins.server.restart`, `admins.server.map`, `admins.server.map_confirm` | the map confirm page: `AdminMapRow` |
+| Admin manager, its Admins and Groups pages | `admins.manager`, `admins.manager.admins`, `admins.manager.groups` | - |
+| A player's groups, and the page that removes them as an admin | `admins.manager.admins.player`, `admins.manager.admins.player.remove` | `AdminPlayerRow` |
+| A group, its permission picker, and the page that deletes it | `admins.manager.groups.group`, `admins.manager.groups.group.permissions`, `admins.manager.groups.group.delete` | `AdminGroupRow`, with `On` false |
 | A vote's ballot | `admins.vote` | `IAdminVote` |
 | A registered entry that failed to build | `admins.notice` | - |
+
+The Admin manager's links to its Admins and Groups pages, and a group's link to its permission picker, carry no `Tag`: like the admin menu's own links, each has the id of the page it opens as its component id.
 
 | Row `Tag` | Stands for |
 |-----------|------------|
@@ -230,9 +235,11 @@ For a menu renderer that draws `!admin` from data instead of parsing its text, a
 | `AdminSessionIpRow(Ip, Sessions, LastSeen)` | An address they connected from, how many sessions came from it, and when the newest ended (now while open). Picking it prints the other accounts that used it |
 | `AdminSessionRow(Id, Ip, Server, ConnectedAt, Played, Online)` | One of their connections, newest first. `Server` is another server's hostname (empty when unknown), `null` for this one; while `Online`, `Played` runs to now |
 | `AdminKindRow(AdminPunishment)`, `AdminReasonRow(Reason)`, `AdminLengthRow(Length)`, `AdminScopeRow(Global)` | A punishment step's choices. A `null` reason is a kick's "no reason"; `TimeSpan.Zero` is permanent |
-| `AdminRestartRow(DelaySeconds)`, `AdminMapRow(Map)` | A restart delay, a map |
+| `AdminRestartRow(DelaySeconds)`, `AdminMapRow(Map) { Name }` | A restart delay, a map. `Map` is the map's Id, as `!map` takes it; `Name` is the name to show, its configured `Name` or else `Map` |
 | `AdminVoteOptionRow(Index)` | An answer on a ballot, indexing `IAdminVote.Options` |
-| `AdminActionRow(AdminAction)` | A control that is not one of the page's items: a filter, `Give`, `Retry`, `Confirm`, `PrintCommand`, a tool |
+| `AdminGroupRow(Name, Immunity, On)` | A group. On a player's groups page, a toggle, `On` while they are in it on this server; on the Groups page, a link to the group, `On` false |
+| `AdminPermissionRow(Permission, On)` | A permission on a group's picker, `On` while picked, unsaved picks included |
+| `AdminActionRow(AdminAction)` | A control that is not one of the page's items: a filter, `Give`, `Retry`, `Confirm`, `PrintCommand`, a tool. In the Admin manager: `RemoveAdmin` and `DeleteGroup` open their confirm page and, on it, act; `CreateGroup`, `Immunity` and `AddPermission` print the `!groups` command, as `OtherAmount` does; `Save` writes the picker's picks |
 
 | Page `Tag` | Members |
 |------------|---------|
