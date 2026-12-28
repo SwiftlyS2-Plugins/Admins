@@ -5,6 +5,7 @@ using Admins.Services.Access;
 using Admins.Services.Bans;
 using Admins.Services.Comms;
 using Admins.Services.Esp;
+using Admins.Services.Notifications;
 using Admins.Services.PlayerControl;
 using Admins.Services.Presence;
 using Admins.Services.ServerControl;
@@ -47,6 +48,8 @@ public sealed class Configuration
     public ServerControlConfiguration Server { get; set; } = new();
 
     public PresenceConfiguration Presence { get; set; } = new();
+
+    public NotificationsConfiguration Notifications { get; set; } = new();
 
     public StatusConfiguration Status { get; set; } = new();
 

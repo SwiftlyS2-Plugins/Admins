@@ -1,9 +1,11 @@
 using Admins.Contract;
 using Admins.Database;
+using Admins.Models;
 using Admins.Services.Bans;
 using Admins.Services.Comms;
 using Admins.Shared;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SwiftlyS2.Shared;
 using SwiftlyS2.Shared.Events;
 
@@ -20,8 +22,9 @@ public sealed class RecordNotifier
     private readonly BansService _bans;
     private readonly CommsService _comms;
     private readonly Messenger _messenger;
+    private readonly IOptionsMonitor<Configuration> _config;
 
-    public RecordNotifier(ISwiftlyCore core, ILogger<RecordNotifier> logger, AdminsDatabase database, BansService bans, CommsService comms, Messenger messenger)
+    public RecordNotifier(ISwiftlyCore core, ILogger<RecordNotifier> logger, AdminsDatabase database, BansService bans, CommsService comms, Messenger messenger, IOptionsMonitor<Configuration> config)
     {
         _core = core;
         _logger = logger;
@@ -29,6 +32,7 @@ public sealed class RecordNotifier
         _bans = bans;
         _comms = comms;
         _messenger = messenger;
+        _config = config;
 
         core.Registrator.Register(this);
     }
@@ -36,6 +40,8 @@ public sealed class RecordNotifier
     [EventListener<EventDelegates.OnClientSteamAuthorize>]
     public void OnClientSteamAuthorize(IOnClientSteamAuthorizeEvent e)
     {
+        if (!_config.CurrentValue.Notifications.RecordAlerts) return;
+
         var playerId = e.PlayerId;
         _core.Scheduler.NextTick(() =>
         {

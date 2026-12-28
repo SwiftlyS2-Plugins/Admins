@@ -134,7 +134,7 @@ jobs:
           REPO_NAME="${{ github.event.repository.name }}"
 
           TAG="v${VERSION}"
-          TITLE="${REPO_NAME} | ${TAG}"
+          TITLE="${TAG}"
 
           echo "tag=$TAG" >> $GITHUB_OUTPUT
           echo "title=$TITLE" >> $GITHUB_OUTPUT
